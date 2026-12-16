@@ -180,7 +180,14 @@
           try {
             statusEl.textContent = "Authenticating...";
             const auth = await window.Pi.authenticate(["username", "payments"], function(incomplete) {
+               // Pi blocks new payments until a pending one is resolved, so finish or cancel it here.
                console.log("Incomplete payment found", incomplete);
+               const txid = incomplete && incomplete.transaction && incomplete.transaction.txid;
+               if (txid) {
+                 postJson("/.netlify/functions/pi-complete", { paymentId: incomplete.identifier, txid });
+               } else if (incomplete && incomplete.identifier) {
+                 postJson("/.netlify/functions/pi-cancel", { paymentId: incomplete.identifier });
+               }
             });
             
             const username = auth.user.username;
